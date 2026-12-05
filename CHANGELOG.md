@@ -6,6 +6,24 @@ Versioning policy: **patch bumps are cheap**. See [docs/development/releasing.md
 
 ## [Unreleased]
 
+### Security — dependency refresh
+
+- Raised the core `pypdf` floor from `>=5` to `>=6.21.4`. Older pypdf
+  releases carry critical/high advisories in the PDF parser, and
+  `Source.from_pdf` hands user-supplied PDFs to it on the default
+  install path. `pypdf` 7.x is allowed. citeformer only uses
+  `PdfReader`, `metadata`, `pages` and `extract_text`, which 7.0 did
+  not change.
+- Refreshed `uv.lock` for transitive and extras-only packages with
+  critical/high advisories: pillow 13.0.0, certifi 2026.11.20,
+  anyio 4.16.0, pyjwt, jupyter-server, jupyterlab/notebook,
+  sentence-transformers, transformers, aiohttp, cryptography, mcp,
+  starlette, tornado, urllib3, virtualenv, lxml / lxml-html-clean, and
+  others. No other floors changed.
+- The `vllm` extra stays at 0.19.1 in the lock. Moving to a fixed vllm
+  (>=0.32) also moves torch, xgrammar, mistralai (2 -> 3) and mcp
+  (1 -> 2) across every extra, so it needs its own change.
+
 ## [0.3.1] — 2026-04-27
 
 ### Fixed — PyPI page rendering

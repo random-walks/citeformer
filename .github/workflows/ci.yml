@@ -76,6 +76,15 @@ jobs:
         # `--locked` asserts `uv.lock` is in sync with `pyproject.toml`
         # — a config-drift safety net that also lets the resolver skip
         # work on every run.
+        #
+        # llama-cpp-python ships sdist-only, so it compiles from source on
+        # macOS. The macOS runner image now carries Homebrew OpenSSL 4. The
+        # vendored cpp-httplib (llama.cpp's HTTPS model-download client)
+        # doesn't compile against it, so OpenSSL is turned off for that
+        # build. citeformer only loads local GGUF files and never uses
+        # llama.cpp's HTTPS downloader.
+        env:
+          CMAKE_ARGS: ${{ runner.os == 'macOS' && '-DLLAMA_OPENSSL=OFF' || '' }}
         run: uv sync --locked --extra dev --extra all --python ${{ matrix.python }}
 
       - name: pytest

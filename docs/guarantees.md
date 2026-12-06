@@ -13,7 +13,7 @@ What "bulletproof" actually means in citeformer.
 | Sentence without a citation is actually non-factual | **Flagged** — NLI coverage check via `verify()` | Same | Same |
 | Format matches the requested CSL style exactly | **Yes** — six hand-written formatters (APA 7, MLA 9, Chicago author-date, IEEE, Nature, Vancouver) | Same | Same |
 
-All seven backends produce the same `GenerationResult` — verify / render / streaming work identically across tiers.
+All ten backends produce the same `GenerationResult` — verify / render / streaming work identically across tiers.
 
 ## What's *not* enforced
 

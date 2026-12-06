@@ -2,17 +2,16 @@
 
 **Verifiably cited text from language models: citation markers constrained to the sources you supply.**
 
-citeformer makes citation fabrication *structurally impossible* at the logit level when you use a grammar-level constrained-decoding backend. The model can only emit citation markers that refer to sources you've actually supplied. Reference lists are rendered deterministically by home-grown formatters (APA 7, MLA 9, Chicago author-date, IEEE, Nature, Vancouver) — the model never touches the bibliography.
+citeformer makes citation fabrication *structurally impossible* at the token level when you use a grammar-constrained backend (HF, vLLM, llama.cpp, Fireworks). The model can only emit citation markers that refer to sources you've actually supplied. Reference lists are rendered deterministically by home-grown formatters (APA 7, MLA 9, Chicago author-date, IEEE, Nature, Vancouver) — the model never touches the bibliography.
 
 :::{important}
 citeformer is pre-1.0 and under active development. Ten backends ship today:
-three local (HF transformers, vLLM, llama.cpp) that mask in-process; **Fireworks**
-(native GBNF — citeformer's `cite-id` grammar drops in unchanged); and six
-strict-structured-output API backends (OpenAI, Anthropic, OpenRouter, Together,
-Gemini, Mistral) — strict structured outputs is now real token-level
-constrained sampling on every modern provider. See the
-[architecture doc](reference/architecture.md#tiered-enforcement--where-the-masking-runs)
-for the per-provider breakdown.
+three local (HF transformers, vLLM, llama.cpp) that mask tokens in-process;
+**Fireworks** (native GBNF: citeformer's `cite-id` grammar drops in unchanged);
+five JSON-schema API backends (OpenAI, OpenRouter, Together, Gemini, Mistral)
+where the provider enforces an enum of in-scope citation ids; and Anthropic,
+adapted from its native Citations API. The mechanism and what it covers differ
+per backend; see [Guarantees](guarantees.md) for the per-backend table.
 :::
 
 ## Install
@@ -36,7 +35,7 @@ Python 3.11+ (tested up to 3.14).
 ## Get started
 
 - [Getting started](getting-started.md) — install, quickstart, verification.
-- [Guarantees](guarantees.md) — what "bulletproof" actually means, tier by tier.
+- [Guarantees](guarantees.md) — what is enforced on each backend, and how.
 - [Verification](verification.md) — how NLI-based `verify()` works.
 - [Reference](reference/index.md) — architecture, the three §10 contracts, releasing.
 - [Historical spec](spec/v0.md) — the frozen genesis plan this was built from.

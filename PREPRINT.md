@@ -2,6 +2,13 @@
 
 **Blaise Albis-Burdige · April 2026 · v0.1.0**
 
+> **Note (December 2026):** this is a dated write-up of v0.1.0 and is kept
+> as written. Since then citeformer has grown to ten backends (adding
+> Fireworks, OpenRouter and Together) and its docs avoid the word
+> "bulletproof". For current behaviour, and for which backends enforce at
+> the token level, see [CHANGELOG.md](CHANGELOG.md) and
+> [docs/guarantees.md](docs/guarantees.md).
+
 **Abstract.** Citation fabrication in retrieval-augmented generation
 (RAG) remains a first-class reliability problem: 2026 surveys place
 fabrication rates between 14 % and 95 % depending on the benchmark and

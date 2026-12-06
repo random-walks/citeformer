@@ -11,13 +11,14 @@ their submodules — they each require the matching extra.
 - ``citeformer.backends.llamacpp.LlamaCppBackend`` needs ``[llamacpp]``.
 - ``citeformer.backends.vllm.VLLMBackend`` needs ``[vllm]`` (Linux/CUDA only).
 
-**API backends.** As of late 2025 every modern provider's strict
-structured-outputs mode is real token-level masking inside the provider's
-runtime — not post-validation. The honest split is "where the masking
-runs", not "logit vs schema":
+**API backends.** Enforcement runs provider-side and the mechanism differs:
+Fireworks runs citeformer's GBNF, the JSON-schema backends bound citation
+ids with an enum, and Anthropic uses its native Citations API. Only the
+grammar backends are token-level by construction; for the schema backends
+citeformer relies on the provider honouring the schema:
 
 - ``citeformer.backends.openai.OpenAIBackend`` needs ``[openai]``.
-  Strict JSON schema → token-level masking inside OpenAI on
+  Strict JSON schema; OpenAI documents this as constrained decoding on
   ``gpt-4o-2024-08-06+`` and successors.
 - ``citeformer.backends.anthropic.AnthropicBackend`` needs ``[anthropic]``.
   Adapter over Anthropic's native Citations API — provider enforces that
@@ -28,19 +29,18 @@ runs", not "logit vs schema":
   Strict JSON schema (``mistral-large-2411+``).
 - ``citeformer.backends.openrouter.OpenRouterBackend`` needs ``[openrouter]``.
   Multi-provider routing on the OpenAI wire format with
-  ``provider.require_parameters`` so requests refuse to land on
-  upstreams that can't honour strict mode.
+  ``provider.require_parameters`` so requests only route to upstreams
+  that accept the strict ``response_format``.
 - ``citeformer.backends.fireworks.FireworksBackend`` needs ``[fireworks]``.
-  **True logit-tier on a hosted API** — Fireworks's native GBNF grammar
+  Token-level masking on a hosted API: Fireworks's native GBNF grammar
   mode accepts citeformer's ``cite-id`` rule unchanged, so the same
   constraint that masks logits inside ``HFBackend`` runs inside the
   Fireworks runtime.
 - ``citeformer.backends.together.TogetherBackend`` needs ``[together]``.
-  Strict ``json_schema`` constrained decoding on Together's
+  Strict ``json_schema`` mode on Together's
   open-weight upstream models (Llama, Qwen, DeepSeek, …).
 
-Per-provider tier discussion lives in
-``docs/reference/architecture.md``.
+Per-backend enforcement table: ``docs/guarantees.md``.
 """
 
 from __future__ import annotations

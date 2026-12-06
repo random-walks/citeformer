@@ -236,9 +236,9 @@ def build_ui() -> Any:
     ) as app:
         gr.Markdown(
             "# citeformer\n"
-            "**A bulletproof way to generate verifiably cited text from language models.** "
-            "Citation markers are *structurally impossible to fabricate* at the logit "
-            "level when a grammar-level constrained-decoding backend is used.\n\n"
+            "**Verifiably cited text from language models: citation markers constrained to the sources you supply.** "
+            "Citation markers are *structurally impossible to fabricate* at the token "
+            "level when a grammar-constrained backend is used.\n\n"
             "This demo runs the **adversarial prompt** — a prompt that *deliberately* "
             "asks the model to cite sources [7] and [8] when only 6 sources are "
             "provided. The baseline (plain HF generation) complies. citeformer's "

@@ -4,7 +4,7 @@ One-screen brief for Claude Code working in this repo. Canonical wider guide is 
 
 ## What this is
 
-`citeformer` is a Python OSS library: a bulletproof way to generate verifiably cited text from language models. Citation markers are *structurally impossible to fabricate* at the logit level when using a grammar-level constrained-decoding backend (HF + XGrammar/llguidance, vLLM, llama.cpp) and schema-rejected on the API backends (OpenAI, Gemini, Mistral) + provider-native on Anthropic. Reference lists are rendered deterministically by six hand-written CSL formatters (APA 7, MLA 9, Chicago author-date, IEEE, Nature, Vancouver — see [ADR-004](docs/decisions/004-citeproc-rewrite.md)). The model never touches the bibliography. The library's point is **composition** — we piggyback on XGrammar, llguidance, transformers, vLLM, llama.cpp, lark, httpx, diskcache, grobid, readability, and DeBERTa-v3-MNLI. Full piggyback map + architecture in [`docs/reference/architecture.md`](docs/reference/architecture.md); **read it before writing grammar / rendering / decoding / verification code**.
+`citeformer` is a Python OSS library: verifiably cited text from language models. Citation markers are *structurally impossible to fabricate* at the token level on the grammar backends (HF + XGrammar/llguidance, vLLM, llama.cpp in-process; Fireworks provider-side), bounded by a provider-enforced JSON-schema enum on OpenAI / Gemini / Mistral / Together / OpenRouter, and provider-native on Anthropic (Citations API). Per-backend detail: [`docs/guarantees.md`](docs/guarantees.md). Reference lists are rendered deterministically by six hand-written CSL formatters (APA 7, MLA 9, Chicago author-date, IEEE, Nature, Vancouver — see [ADR-004](docs/decisions/004-citeproc-rewrite.md)). The model never touches the bibliography. The library's point is **composition** — we piggyback on XGrammar, llguidance, transformers, vLLM, llama.cpp, lark, httpx, diskcache, grobid, readability, and DeBERTa-v3-MNLI. Full piggyback map + architecture in [`docs/reference/architecture.md`](docs/reference/architecture.md); **read it before writing grammar / rendering / decoding / verification code**.
 
 ## Invariants — DO NOT CHANGE SILENTLY
 
@@ -65,7 +65,7 @@ make release-check    # preflight for tag push
 
 ## Phase status
 
-Current release: **v0.3.1** (PyPI, 2026-04-27; see
+Current release: **v0.3.3** (PyPI, 2026-12-06; see
 `src/citeformer/_version.py` and `CHANGELOG.md`). Work happens on `main`
 via short-lived feature branches. Phase breakdown in
 [`docs/reference/architecture.md`](docs/reference/architecture.md).
@@ -85,6 +85,9 @@ via short-lived feature branches. Phase breakdown in
   results. ✅
 - **v0.3.1** — PyPI page link fixes, `CITATION.cff`, codecov upload
   reliability. ✅
+- **v0.3.2** — README/PyPI accuracy pass, dependency security refresh. ✅
+- **v0.3.3** — per-backend enforcement wording in README + docs, stale
+  version facts. ✅
 - **Next** — scope TBD. Candidates: full-ALCE reproducibility, streaming
   refinements, per-chunk NLI during generation.
 

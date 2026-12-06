@@ -6,6 +6,11 @@ Versioning policy: **patch bumps are cheap**. See [docs/development/releasing.md
 
 ## [Unreleased]
 
+## [0.3.3] — 2026-12-06
+
+Patch release. Docs and docstrings only, so the PyPI page states per
+backend how citations are enforced. No public API or §10 contract changes.
+
 ### Changed — per-backend enforcement wording
 
 - README, `docs/index.md`, `docs/reference/architecture.md` and backend
@@ -1324,7 +1329,8 @@ the guarantee on a real (tiny) model — ``gpt2`` via MPS/CPU.
 - §10.2 CSL metadata: not yet implemented (lands in P3).
 - §10.3 output schemas: not yet implemented (lands in P1).
 
-[Unreleased]: https://github.com/random-walks/citeformer/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/random-walks/citeformer/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/random-walks/citeformer/releases/tag/v0.3.3
 [0.3.2]: https://github.com/random-walks/citeformer/releases/tag/v0.3.2
 [0.3.1]: https://github.com/random-walks/citeformer/releases/tag/v0.3.1
 [0.3.0]: https://github.com/random-walks/citeformer/releases/tag/v0.3.0

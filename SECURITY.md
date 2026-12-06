@@ -2,12 +2,12 @@
 
 ## Supported versions
 
-citeformer is pre-1.0. Security fixes are applied to the latest released minor (currently `0.1.x`) and backported to older releases only on a best-effort basis.
+citeformer is pre-1.0. Security fixes are applied to the latest released minor (currently `0.3.x`) and backported to older releases only on a best-effort basis.
 
 | Version | Supported |
 |---------|-----------|
-| 0.1.x   | ✅         |
-| < 0.1   | ❌         |
+| 0.3.x   | ✅         |
+| < 0.3   | ❌         |
 
 ## Reporting a vulnerability
 

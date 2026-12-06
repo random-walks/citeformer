@@ -22,6 +22,7 @@ Versioning policy: **patch bumps are cheap**. See [docs/development/releasing.md
   removed unsourced statistics ("wrong 14–95% of the time", "3–13% of
   cited URLs", "~50 NeurIPS papers") from the README and docs index.
 - `docs/guarantees.md`: "All seven backends" → ten.
+- `SECURITY.md` supported-versions table: 0.1.x → 0.3.x.
 - Install block leads with `uv add`; `pip install` still works.
 - Author website in README, `AUTHORS.md` and `CITATION.cff` is now
   `https://blaiseoss.com`.

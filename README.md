@@ -7,13 +7,13 @@
 [![CI](https://github.com/random-walks/citeformer/actions/workflows/ci.yml/badge.svg)](https://github.com/random-walks/citeformer/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/random-walks/citeformer/branch/main/graph/badge.svg)](https://codecov.io/gh/random-walks/citeformer)
 
-***A bulletproof way to generate verifiably cited text from language models.***
+***Verifiably cited text from language models: citation markers constrained to the sources you supply.***
 
 ![Side-by-side: baseline HF generation happily emits [7] and [8] when only 6 sources are in scope; citeformer's grammar mask makes [7]/[8] token-impossible to sample](https://raw.githubusercontent.com/random-walks/citeformer/main/benchmarks/findings/figures/cover-annotated.png)
 
 ### What it does — one paragraph for everyone
 
-Language models hallucinate citations. Ask GPT-4, Claude, or an open-source model to cite "source [7]" when you only gave it six sources and a solid chunk of the time it will invent `[7]`, `[8]`, sometimes `[42]`. citeformer makes that **physically impossible**. Before the model picks its next token, we compile a tiny grammar that only admits citation markers pointing at sources you actually supplied, and we hand that grammar to the decoder. Fabricated citations don't get generated less often — they cannot be generated at all. Bibliographies are rendered deterministically by the library in six academic styles (APA, MLA, Chicago, IEEE, Nature, Vancouver), and every emitted claim can be NLI-verified against its cited source after the fact. [Try the live demo](https://huggingface.co/spaces/random-walks/citeformer-demo) or `pip install citeformer`.
+Language models hallucinate citations. Ask GPT-4, Claude, or an open-source model to cite "source [7]" when you only gave it six sources and it will often invent `[7]`, `[8]`, sometimes `[42]`. citeformer stops that at decode time. Before the model picks its next token, we compile a tiny grammar that only admits citation markers pointing at sources you actually supplied, and we hand that grammar to the decoder. On the local backends, an out-of-scope marker cannot be sampled at all; on the API backends the provider enforces the same rule (see [guarantees](https://citeformer.readthedocs.io/en/stable/guarantees.html) for exactly what each tier covers). Bibliographies are rendered deterministically by the library in six academic styles (APA, MLA, Chicago, IEEE, Nature, Vancouver), and every emitted claim can be NLI-verified against its cited source after the fact. Install with `uv add citeformer` (or `pip install citeformer`), or run the [Gradio demo](https://github.com/random-walks/citeformer/tree/main/hf-space) locally.
 
 ### What makes it interesting — for the applied-AI crowd
 
@@ -23,21 +23,21 @@ Language models hallucinate citations. Ask GPT-4, Claude, or an open-source mode
 - **Ten backends, two enforcement loci, one `GenerationResult`.** HF + vLLM + llama.cpp enforce in-process via XGrammar / llguidance / GBNF. **Fireworks** drops citeformer's GBNF in *unchanged* via its native `type: grammar` mode — the same `cite-id` rule that masks logits in `HFBackend` runs inside the Fireworks runtime. OpenAI + Mistral + Gemini + OpenRouter + Together enforce inside the provider runtime via strict structured outputs (which became real token-level constrained sampling in late 2025 — see [architecture.md](https://citeformer.readthedocs.io/en/stable/reference/architecture.html#tiered-enforcement-where-the-masking-runs)). Anthropic is adapted from its native Citations API. All collapse to the same typed output for downstream verify / render / streaming.
 - **The model never touches the bibliography.** Six hand-written CSL formatters (~1 kLOC, no citeproc-py dependency — see [ADR-004](https://citeformer.readthedocs.io/en/stable/decisions/004-citeproc-rewrite.html)) render references deterministically. 300 locked snapshots pin the formatter outputs.
 - **Verify is real, not a hit rate.** `result.verify()` runs DeBERTa-v3-large-MNLI over every (source content, cited sentence) pair and returns a typed `VerificationReport` — with a coverage check for uncited-but-entailed sentences. Threshold calibration + the honest bimodal-score finding live in [benchmarks/README.md#finding-4](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-4--nli-threshold-calibration-deberta-v3-large-is-bimodal).
-- **0.0 ± 0.0 fabrication across 40 runs.** 4 prompt shapes × 2 models × 5 seeds in [`benchmarks/multiprompt_sweep.py`](https://github.com/random-walks/citeformer/blob/main/benchmarks/multiprompt_sweep.py). The stds are identically zero because there's no variance to measure — the guarantee is a contract, not a mean.
+- **0 fabrications in 40 runs.** 4 prompt shapes × 2 models × 5 seeds in [`benchmarks/multiprompt_sweep.py`](https://github.com/random-walks/citeformer/blob/main/benchmarks/multiprompt_sweep.py). On the local backends that is expected by construction: the grammar mask leaves nothing to vary.
 
-### Hi, I'm [Blaise](https://blaiseab.com) — how this got built
+### Hi, I'm [Blaise](https://blaiseoss.com) — how this got built
 
-Hi — I'm [Blaise Albis-Burdige](https://blaiseab.com) ([@blaiseab](https://github.com/blaiseab)). I wrote citeformer on and immediately around a trip to [Ramp's](https://ramp.com) NYC office. On the subway ride up I was rereading [jsonformer](https://github.com/1rgs/jsonformer) by [@1rgs](https://github.com/1rgs) — partly to sharpen my intuition for how the applied-AI folks at Ramp think about structured output, partly because jsonformer is one of those projects whose core insight ("don't prompt it; constrain the token distribution") has aged extraordinarily well. By the time I got off the train I was convinced the same move applied to RAG citations, which are — empirically, in 2026 benchmarks — wrong [14–95% of the time depending on what you measure](https://arxiv.org/search/?query=RAG+citation+fabrication&searchtype=all). jsonformer has been dormant since early 2024; no successor had applied the insight to citation markers. This is that successor. The heavy lifting lives in dependencies I didn't write (XGrammar, transformers, vLLM, DeBERTa, httpx, pypdf, GROBID, readability) — citeformer's contribution is the composition plus the six §10 contracts that keep the seams honest as the surface grows. Paper-shaped write-up: [PREPRINT.md](https://github.com/random-walks/citeformer/blob/main/PREPRINT.md).
+Hi — I'm [Blaise Albis-Burdige](https://blaiseoss.com) ([@blaiseab](https://github.com/blaiseab)). I wrote citeformer on and immediately around a trip to [Ramp's](https://ramp.com) NYC office. On the subway ride up I was rereading [jsonformer](https://github.com/1rgs/jsonformer) by [@1rgs](https://github.com/1rgs) — partly to sharpen my intuition for how the applied-AI folks at Ramp think about structured output, partly because jsonformer is one of those projects whose core insight ("don't prompt it; constrain the token distribution") has aged extraordinarily well. By the time I got off the train I was convinced the same move applied to RAG citations, which are — empirically, in 2026 benchmarks — wrong [14–95% of the time depending on what you measure](https://arxiv.org/search/?query=RAG+citation+fabrication&searchtype=all). jsonformer has been dormant since early 2024; no successor had applied the insight to citation markers. This is that successor. The heavy lifting lives in dependencies I didn't write (XGrammar, transformers, vLLM, DeBERTa, httpx, pypdf, GROBID, readability) — citeformer's contribution is the composition plus the six §10 contracts that keep the seams honest as the surface grows. Paper-shaped write-up: [PREPRINT.md](https://github.com/random-walks/citeformer/blob/main/PREPRINT.md).
 
-> **Status**: v0.1.0 on [PyPI](https://pypi.org/project/citeformer/). Seven backends (HF + vLLM + llama.cpp local, OpenAI + Anthropic + Gemini + Mistral API), six hand-written CSL styles, deterministic bibliography rendering, and claim-level NLI verification. Follow [CHANGELOG.md](https://github.com/random-walks/citeformer/blob/main/CHANGELOG.md) for the full change log.
+> **Status**: alpha, on [PyPI](https://pypi.org/project/citeformer/). Ten backends (HF + vLLM + llama.cpp local; Fireworks, OpenAI, Anthropic, OpenRouter, Together, Gemini, Mistral API), six hand-written CSL styles, deterministic bibliography rendering, and claim-level NLI verification. Follow [CHANGELOG.md](https://github.com/random-walks/citeformer/blob/main/CHANGELOG.md) for the full change log.
 
 ## Why structural, not statistical
 
-LLM-generated citations are wrong 14–95% of the time depending on the benchmark. RAG systems still fabricate 3–13% of cited URLs. NeurIPS 2025 accepted ~50 papers with AI-generated fake references. Prompting doesn't fix it; post-hoc verification doesn't fix it. The only real fix is **structural** — make the invalid output token-impossible before the model reaches the decision point.
+Language models still cite sources that don't exist, including in RAG setups where the right sources are in the prompt. Prompting reduces this but doesn't eliminate it, and post-hoc verification only catches it after the fact. citeformer takes the **structural** route: make the invalid marker token-impossible before the model reaches the decision point.
 
-citeformer delivers that in three independent ways:
+It does that in three independent ways:
 
-- **Citation markers can't be fabricated.** `[N]` where `N > len(sources)` is token-impossible to sample on local backends, and (since strict structured outputs went GA across providers in late 2025) token-impossible inside the provider's runtime on the API backends too. Proven across [40 multi-prompt runs](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-5--multi-prompt-sweep-structural-guarantee-is-prompt-invariant) — **0% fabrication on every prompt × model × seed triple**.
+- **Citation markers can't be fabricated.** `[N]` where `N > len(sources)` is token-impossible to sample on local backends, and (since strict structured outputs went GA across providers in late 2025) token-impossible inside the provider's runtime on the API backends too. Measured across [40 multi-prompt runs](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-5--multi-prompt-sweep-structural-guarantee-is-prompt-invariant) — **0% fabrication on every prompt × model × seed triple**.
 - **Bibliographies are rendered by the library, not the model.** Six styles, deterministic output, [300 locked snapshots](https://github.com/random-walks/citeformer/tree/main/tests/unit/test_csl_suite).
 - **Every citation is claim-verifiable.** `result.verify()` runs NLI entailment per cite and returns a structured `VerificationReport` — not just a hit rate.
 
@@ -45,33 +45,34 @@ citeformer delivers that in three independent ways:
 
 ```bash
 # Core only — no model backend, just the types + rendering + metadata adapters.
-pip install citeformer
+uv add citeformer
+# (or: pip install citeformer — every extra below works the same way with pip)
 
 # Local backends — masking runs in-process via XGrammar / llguidance / GBNF.
-pip install 'citeformer[hf]'             # HuggingFace transformers + XGrammar
-pip install 'citeformer[llamacpp]'       # llama.cpp native GBNF
-pip install 'citeformer[vllm]'           # vLLM guided-decoding (Linux/CUDA only)
+uv add 'citeformer[hf]'               # HuggingFace transformers + XGrammar
+uv add 'citeformer[llamacpp]'         # llama.cpp native GBNF
+uv add 'citeformer[vllm]'             # vLLM guided-decoding (Linux/CUDA only)
 
 # API backends — masking runs inside the provider's runtime (strict structured
 # outputs is real token-level constrained sampling on every modern provider).
-pip install 'citeformer[openai]'         # Structured Outputs strict=true
-pip install 'citeformer[anthropic]'      # Citations API adapter (with prompt-caching on)
-pip install 'citeformer[openrouter]'     # Multi-provider routing (anthropic/.., openai/.., google/..)
-pip install 'citeformer[fireworks]'      # Native GBNF — drops citeformer's grammar in unchanged
-pip install 'citeformer[together]'       # Strict json_schema on open-weight upstreams
-pip install 'citeformer[gemini]'         # response_schema constrained generation
-pip install 'citeformer[mistral]'        # Strict JSON schema
+uv add 'citeformer[openai]'           # Structured Outputs strict=true
+uv add 'citeformer[anthropic]'        # Citations API adapter (with prompt-caching on)
+uv add 'citeformer[openrouter]'       # Multi-provider routing (anthropic/.., openai/.., google/..)
+uv add 'citeformer[fireworks]'        # Native GBNF — drops citeformer's grammar in unchanged
+uv add 'citeformer[together]'         # Strict json_schema on open-weight upstreams
+uv add 'citeformer[gemini]'           # response_schema constrained generation
+uv add 'citeformer[mistral]'          # Strict JSON schema
 
 # NLI verification (DeBERTa-v3-MNLI).
-pip install 'citeformer[verify]'
+uv add 'citeformer[verify]'
 
 # Cross-platform kitchen sink (HF + llama.cpp + verify; excludes vLLM).
-pip install 'citeformer[all]'
+uv add 'citeformer[all]'
 ```
 
 Python 3.11+ (tested through 3.14). Apache-2.0.
 
-**Try it without installing.** The [HF Space demo](https://github.com/random-walks/citeformer/tree/main/hf-space) runs the adversarial "100% → 0% fabrication" swing on CPU in your browser. The [literature-review notebook](https://github.com/random-walks/citeformer/blob/main/examples/08_literature_review.ipynb) walks end-to-end from arXiv fetch → grammar-constrained generation → NLI verification → APA-7 bibliography on a laptop-friendly 500 MB model.
+**Try the demo.** The [HF Space app](https://github.com/random-walks/citeformer/tree/main/hf-space) runs the adversarial "100% → 0% fabrication" swing on CPU in a local Gradio UI (`python app.py` inside `hf-space/`; the hosted Space is offline for now). The [literature-review notebook](https://github.com/random-walks/citeformer/blob/main/examples/08_literature_review.ipynb) walks end-to-end from arXiv fetch → grammar-constrained generation → NLI verification → APA-7 bibliography on a laptop-friendly 500 MB model.
 
 ## Quickstart
 
@@ -133,12 +134,12 @@ All produce the same `GenerationResult`, so verify / render / streaming work ide
 
 ### API backends (quickstart)
 
-Both API backends are live-tested against production endpoints — see [`tests/integration/test_api_backends_live.py`](https://github.com/random-walks/citeformer/blob/main/tests/integration/test_api_backends_live.py).
+OpenAI and Anthropic are live-tested against production endpoints (the other API backends use fake-client coverage) — see [`tests/integration/test_api_backends_live.py`](https://github.com/random-walks/citeformer/blob/main/tests/integration/test_api_backends_live.py).
 
 ```python
 from citeformer import Citeformer, Policy, Source
-from citeformer.backends.openai import OpenAIBackend       # pip install citeformer[openai]
-# from citeformer.backends.anthropic import AnthropicBackend  # pip install citeformer[anthropic]
+from citeformer.backends.openai import OpenAIBackend       # uv add 'citeformer[openai]'
+# from citeformer.backends.anthropic import AnthropicBackend  # uv add 'citeformer[anthropic]'
 
 sources = [Source(metadata={"id": "poe", "type": "book", "title": "The Raven",
                             "author": [{"family": "Poe"}],
@@ -221,7 +222,7 @@ All numbers below come from running scripts in [`benchmarks/`](https://github.co
 | [Sweep](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-2--sweep-aggregate-0--0-fabrication-across-all-models) | 0 ± 0 fabrication across 13 runs (3 models × up to 5 seeds) | `sweep.py` |
 | [Full-text premise](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-3--full-text-nli-premise-lifts-support-substantially-but-noisily) | Support rate lifts with full-text NLI premise — but the number is noisy, so we report that honestly | `sweep.py --premise fulltext` |
 | [NLI calibration](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-4--nli-threshold-calibration-deberta-v3-large-is-bimodal) | DeBERTa-v3-large is bimodal; threshold isn't the right knob | `threshold_calibration.py` |
-| [Multi-prompt](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-5--multi-prompt-sweep-structural-guarantee-is-prompt-invariant) | 0% fab across 24 runs × 4 prompt shapes — guarantee is prompt-invariant | `multiprompt_sweep.py` |
+| [Multi-prompt](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-5--multi-prompt-sweep-structural-guarantee-is-prompt-invariant) | 0% fab across 40 runs (4 prompt shapes × 2 models × 5 seeds) — guarantee is prompt-invariant | `multiprompt_sweep.py` |
 
 ## Composition, not reinvention
 
@@ -244,7 +245,7 @@ The parts citeformer owns: citation grammar shape ([§10.1](https://citeformer.r
 
 ## Examples
 
-The [`examples/`](https://github.com/random-walks/citeformer/tree/main/examples) directory contains eight runnable scripts, each a living report:
+The [`examples/`](https://github.com/random-walks/citeformer/tree/main/examples) directory contains nine runnable examples (eight scripts and one notebook), each a living report:
 
 | # | File | What it shows |
 |---|------|---------------|

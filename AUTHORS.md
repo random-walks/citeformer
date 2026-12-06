@@ -2,7 +2,7 @@
 
 citeformer was authored by:
 
-- **[Blaise Albis-Burdige](https://blaiseab.com)** ([@blaiseab](https://github.com/blaiseab)) — design, implementation, benchmarks, docs.
+- **[Blaise Albis-Burdige](https://blaiseoss.com)** ([@blaiseab](https://github.com/blaiseab)) — design, implementation, benchmarks, docs.
 
 Contributors welcome — open a PR and add your name here. See [CONTRIBUTING.md](CONTRIBUTING.md) for the dev loop.
 

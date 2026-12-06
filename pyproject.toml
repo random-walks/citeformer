@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "citeformer"
 dynamic = ["version"]
-description = "A bulletproof way to generate verifiably cited text from language models — structurally unforgeable citation markers via constrained decoding."
+description = "Verifiably cited text from language models: citation markers constrained to supplied sources via grammar-constrained decoding."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"

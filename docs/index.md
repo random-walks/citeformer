@@ -1,6 +1,6 @@
 # citeformer
 
-**A bulletproof way to generate verifiably cited text from language models.**
+**Verifiably cited text from language models: citation markers constrained to the sources you supply.**
 
 citeformer makes citation fabrication *structurally impossible* at the logit level when you use a grammar-level constrained-decoding backend. The model can only emit citation markers that refer to sources you've actually supplied. Reference lists are rendered deterministically by home-grown formatters (APA 7, MLA 9, Chicago author-date, IEEE, Nature, Vancouver) — the model never touches the bibliography.
 
@@ -43,7 +43,7 @@ Python 3.11+ (tested up to 3.14).
 
 ## Why citeformer exists
 
-LLM-generated citations are wrong 14–95% of the time depending on the benchmark; RAG systems still fabricate 3–13% of cited URLs; NeurIPS 2025 accepted ~50 papers with AI-generated fake references. Prompting doesn't fix it. Post-hoc verification doesn't fix it. The only real fix is **structural**: make the invalid output token-impossible before the model even reaches that decision point.
+Language models still cite sources that don't exist, including in RAG setups where the right sources are in the prompt. Prompting reduces this but doesn't eliminate it, and post-hoc verification only catches it after the fact. citeformer takes the **structural** route: make the invalid marker token-impossible before the model reaches that decision point.
 
 That's the jsonformer insight, applied to citation attribution in RAG. citeformer wraps modern constrained-decoding libraries (XGrammar, llguidance) plus six hand-written CSL formatters (APA 7, MLA 9, Chicago author-date, IEEE, Nature, Vancouver — see [ADR-004](decisions/004-citeproc-rewrite.md) for why we rolled our own) into a single API where the guarantee is honest: **given a supported local backend, a citation marker pointing at a non-existent source is a logit-level impossibility, not a hope.**
 

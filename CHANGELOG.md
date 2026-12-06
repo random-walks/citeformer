@@ -6,6 +6,36 @@ Versioning policy: **patch bumps are cheap**. See [docs/development/releasing.md
 
 ## [Unreleased]
 
+### Changed — docs and metadata accuracy pass
+
+- README Status box said "v0.1.0 … Seven backends"; it now lists the
+  ten shipped backends and no longer hard-codes a version.
+- Removed the "Try the live demo" link: the hosted HF Space returns
+  401. The README now points at the `hf-space/` app, which runs
+  locally.
+- Multi-prompt evidence row said 24 runs; the current sweep is 40
+  (4 prompts × 2 models × 5 seeds), matching `benchmarks/README.md`.
+  The Examples section now says nine examples, not eight.
+- The API quickstart no longer says "both API backends are live-tested";
+  OpenAI and Anthropic are, the rest use fake-client coverage.
+- Dropped "bulletproof" from the tagline and the PyPI summary, and
+  removed unsourced statistics ("wrong 14–95% of the time", "3–13% of
+  cited URLs", "~50 NeurIPS papers") from the README and docs index.
+- `docs/guarantees.md`: "All seven backends" → ten.
+- Install block leads with `uv add`; `pip install` still works.
+- Author website in README, `AUTHORS.md` and `CITATION.cff` is now
+  `https://blaiseoss.com`.
+
+### Changed — license attribution
+
+- `LICENSE` copyright now reads Blaise Albis-Burdige (previously
+  Ubik, Inc., which has dissolved). No change to the license terms
+  (Apache-2.0). The sdist on PyPI picks this up from 0.3.2.
+- Package author email and the security / conduct contact
+  (`pyproject.toml`, `CITATION.cff`, `SECURITY.md`,
+  `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, issue templates) moved to
+  `albisburdige@protonmail.com`.
+
 ### Security — dependency refresh
 
 - Raised the core `pypdf` floor from `>=5` to `>=6.21.4`. Older pypdf

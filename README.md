@@ -283,7 +283,7 @@ A longer design + evaluation document is in [`PREPRINT.md`](https://github.com/r
 ## Documentation
 
 - **Getting started**: [getting-started](https://citeformer.readthedocs.io/en/stable/getting-started.html)
-- **Guarantees**: [guarantees](https://citeformer.readthedocs.io/en/stable/guarantees.html) — what "bulletproof" actually covers.
+- **Guarantees**: [guarantees](https://citeformer.readthedocs.io/en/stable/guarantees.html) — what each enforcement tier does and does not guarantee.
 - **Architecture**: [reference/architecture](https://citeformer.readthedocs.io/en/stable/reference/architecture.html) — layers + phase plan + tiered enforcement.
 - **Contracts**: [reference/contracts](https://citeformer.readthedocs.io/en/stable/reference/contracts.html) — the three §10 invariants.
 - **ADRs**: [docs/decisions/](https://citeformer.readthedocs.io/en/stable/decisions/index.html) — 11 short architecture-decision records documenting major design choices.

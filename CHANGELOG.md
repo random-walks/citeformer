@@ -6,6 +6,11 @@ Versioning policy: **patch bumps are cheap**. See [docs/development/releasing.md
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-06
+
+Minor release. Closes the two citation-integrity gaps 0.3.3 documented
+in `docs/guarantees.md` (#25).
+
 ### Fixed — citations that bypassed the enforced range
 
 Behaviour change: `result.citations` can now contain fewer entries than
@@ -1357,7 +1362,8 @@ the guarantee on a real (tiny) model — ``gpt2`` via MPS/CPU.
 - §10.2 CSL metadata: not yet implemented (lands in P3).
 - §10.3 output schemas: not yet implemented (lands in P1).
 
-[Unreleased]: https://github.com/random-walks/citeformer/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/random-walks/citeformer/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/random-walks/citeformer/releases/tag/v0.4.0
 [0.3.3]: https://github.com/random-walks/citeformer/releases/tag/v0.3.3
 [0.3.2]: https://github.com/random-walks/citeformer/releases/tag/v0.3.2
 [0.3.1]: https://github.com/random-walks/citeformer/releases/tag/v0.3.1

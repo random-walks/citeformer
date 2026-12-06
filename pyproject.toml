@@ -65,11 +65,10 @@ vllm = ["vllm>=0.7"]
 llamacpp = ["llama-cpp-python>=0.3"]
 # P6: NLI-based verification.
 verify = ["transformers>=4.46", "torch>=2.8", "sentence-transformers>=3"]
-# P7: API-provider backends. With strict structured-outputs now GA on
-# every modern provider, "API tier" is no longer synonymous with
-# "schema-tier post-validation" — most of these enforce at the logit
-# layer too, just inside the provider's runtime instead of ours. See
-# docs/reference/architecture.md for the per-provider breakdown.
+# P7: API-provider backends. Enforcement is provider-side and the
+# mechanism differs per provider (GBNF grammar, strict JSON schema, or
+# Anthropic's Citations API). See docs/guarantees.md for the per-backend
+# table.
 openai = ["openai>=1.40"]
 anthropic = ["anthropic>=0.40"]
 gemini = ["google-genai>=0.7"]
@@ -81,8 +80,8 @@ openrouter = ["openai>=1.40"]
 # mode — citeformer's `cite-id` rule is dropped in unchanged for true
 # logit-tier enforcement on a hosted API.
 fireworks = ["openai>=1.40"]
-# Together is OpenAI wire-compatible — runs strict json_schema constrained
-# decoding on open-weight upstream models (Llama, Qwen, DeepSeek, …).
+# Together is OpenAI wire-compatible — strict json_schema mode on
+# open-weight upstream models (Llama, Qwen, DeepSeek, …).
 together = ["openai>=1.40"]
 # Optional richer PDF extractor — GROBID is an external Java service the
 # user stands up separately (Docker one-liner in the docs). Installing the

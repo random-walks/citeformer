@@ -6,6 +6,28 @@ Versioning policy: **patch bumps are cheap**. See [docs/development/releasing.md
 
 ## [Unreleased]
 
+### Changed — per-backend enforcement wording
+
+- README, `docs/index.md`, `docs/reference/architecture.md` and backend
+  module docstrings said strict structured outputs is "real token-level
+  constrained sampling on every modern provider". That overstated it.
+  The docs now say per backend how the citation rule is enforced:
+  in-process GBNF (HF, vLLM, llama.cpp), provider-side GBNF (Fireworks),
+  a provider-enforced JSON-schema enum (OpenAI, Gemini, Mistral,
+  Together; OpenAI documents it as constrained decoding, the others are
+  not verified by citeformer), forwarded to the routed upstream
+  (OpenRouter), or the native Citations API (Anthropic).
+- `docs/guarantees.md` lists all ten backends with their mechanism,
+  and notes that the JSON-schema backends bound only the `citations`
+  array (segment text is free-form) and that out-of-range ids are
+  skipped at render time but not removed from `result.citations`.
+- Stale version facts: `AGENTS.md` ("v0.1 ships seven backends"),
+  `CLAUDE.md` (current release), and the architecture phase plan.
+  `PREPRINT.md` is kept as a dated v0.1.0 document with a short note
+  pointing at current docs.
+- Dropped "bulletproof" from `AGENTS.md`, `CLAUDE.md`, the package
+  docstring, the guarantees page and the HF Space demo header.
+
 ## [0.3.2] — 2026-12-06
 
 Patch release. Ships the security dependency refresh (core `pypdf`

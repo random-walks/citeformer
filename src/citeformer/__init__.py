@@ -1,4 +1,4 @@
-"""citeformer — a bulletproof way to generate verifiably cited text from language models.
+"""citeformer — verifiably cited text, with citation markers constrained to supplied sources.
 
 The public API surface:
 

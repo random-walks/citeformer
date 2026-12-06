@@ -10,10 +10,10 @@ mode which would be a natural fit for marker-only output, but the
 json_schema path is what every existing API backend uses; reusing it
 keeps the conformance contract uniform.
 
-Tier honesty: this is **provider-runtime constrained sampling** — a
-fabricated cite id is token-impossible to sample inside the Together
-runtime. Same guarantee as OpenAI's strict mode, just with open-weight
-upstream models (Llama, Qwen, DeepSeek, …) instead of closed ones.
+Enforcement: provider-side. Together is asked to constrain output to
+the same enum-bounded schema OpenAI gets; citeformer can't observe
+whether that is token-level masking. Upstreams are open-weight models
+(Llama, Qwen, DeepSeek, …).
 
 Implementation note: like OpenRouter, Together is a thin
 :class:`OpenAIBackend` subclass — schema construction, segment

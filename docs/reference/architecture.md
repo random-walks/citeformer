@@ -32,7 +32,7 @@ The parts citeformer owns are the glue plus the render layer: the citation gramm
 
 ## Phase plan
 
-v0.1.0 shipped on 2026-04-24. Each phase was a mergeable milestone with its own exit criterion; see the frozen genesis at [`docs/spec/v0.md`](../spec/v0.md) for the original plan.
+v0.1.0 first shipped on 2026-04-24; the current release is whatever `src/citeformer/_version.py` says, with history in `CHANGELOG.md`. Each phase below was a mergeable milestone with its own exit criterion; see the frozen genesis at [`docs/spec/v0.md`](../spec/v0.md) for the original plan.
 
 | Phase | Scope | Exit criterion |
 |---|---|---|
@@ -46,27 +46,29 @@ v0.1.0 shipped on 2026-04-24. Each phase was a mergeable milestone with its own 
 | **Polish** | REQUIRED progression fix ([ADR-009](../decisions/009-bounded-content-required.md)), real CLI, examples as living reports | ADR-009 integration test passes; `citeformer` CLI covers generate/verify/render; `examples/` has runnable scripts with findings READMEs |
 | **Expansion** | Marker-shape enum ([ADR-011](../decisions/011-configurable-marker-styles.md)), OpenAI + Anthropic + Gemini + Mistral API backends, threshold calibration, multi-prompt + ALCE benchmarks, literature-review notebook, HF Space demo, GROBID PDF extractor | Seven backends pass a shared contract; 40-run multi-prompt sweep reports 0.0 ± 0.0 fabrication; PREPRINT.md describes the v0.1 design + evaluation |
 | **P7 (shipped)** | v0.1.0 on PyPI + GitHub Release | `pip install citeformer==0.1.0` works; docs built on RTD; CI green across Python 3.11–3.14 |
+| **v0.2.0 (shipped)** | Gemini + Mistral backends, richer PDF extraction, ALCE harness | See `CHANGELOG.md` |
+| **v0.3.x (shipped)** | Async surface end-to-end (ADRs 014–017), OpenRouter + Fireworks + Together backends (ten total), token usage on results; patch releases for docs and metadata | See `CHANGELOG.md` |
 
-Next-up (v0.2 scope TBD): full-ALCE reproducibility (ASQA / QAMPARI / ELI5), per-chunk NLI during generation, streaming refinements on API backends, and a possible `citeformer-ts` sibling if ecosystem demand materialises.
+Next-up (scope TBD): full-ALCE reproducibility (ASQA / QAMPARI / ELI5), per-chunk NLI during generation, streaming refinements on API backends, and a possible `citeformer-ts` sibling if ecosystem demand materialises.
 
 ## Tiered enforcement — where the masking runs
 
-v0.1 framed the API/local split as "schema-tier vs logit-tier", but as of late 2025 that's no longer the honest line: every modern provider's strict structured-outputs mode is real token-level constrained sampling inside their runtime, not post-hoc validation. The current honest distinction is **where the masking runs** — in your process, or inside the provider:
+v0.1 framed the API/local split as "schema-tier vs logit-tier". That's still roughly right, but the more useful question is **where the constraint runs and what form it takes**: an in-process grammar, the same grammar inside a provider, a JSON schema handed to a provider, or a provider's own citation system. The per-backend table with what each mechanism covers is in [Guarantees](../guarantees.md); this is the implementation view:
 
 | Backend             | Where the masking runs       | Mechanism                                    | Notes |
 |---------------------|------------------------------|----------------------------------------------|-------|
 | `HFBackend`         | In-process                   | XGrammar `LogitsProcessor`                   | The flagship — you own the runtime. |
 | `VLLMBackend`       | In-process                   | XGrammar / llguidance via `GuidedDecodingParams` | Linux/CUDA only. |
 | `LlamaCppBackend`   | In-process                   | Native GBNF (`Llama(grammar=...)`)           | CPU + Metal + CUDA. |
-| `OpenAIBackend`     | Provider runtime             | Strict JSON schema                           | Token-level constrained sampling on `gpt-4o-2024-08-06+` and successors per OpenAI's [Aug 2024 announcement](https://openai.com/index/introducing-structured-outputs-in-the-api/). |
+| `OpenAIBackend`     | Provider runtime             | Strict JSON schema                           | OpenAI documents strict mode as constrained decoding on `gpt-4o-2024-08-06+` and successors ([Aug 2024 announcement](https://openai.com/index/introducing-structured-outputs-in-the-api/)). Bounds the `citations` array; segment text is free-form. |
 | `AnthropicBackend`  | Provider runtime             | Native Citations API + `cache_control`       | Provider enforces that every cite references a supplied document. Prompt-caching on by default — repeat-source RAG bills cache-read prices on subsequent calls. |
-| `OpenRouterBackend` | Provider runtime (per upstream) | Strict JSON via OpenAI wire format        | Routes to Anthropic / OpenAI / Google / Mistral / Groq / Fireworks / Together / Cohere. `provider.require_parameters: true` (default) refuses to land on upstreams that don't honour strict mode — preserves the guarantee end-to-end. |
-| `FireworksBackend`  | Provider runtime             | **Native GBNF** (`type: grammar`)            | The cleanest "logit-tier on a hosted API" backend — citeformer's `cite-id` GBNF rule is dropped in unchanged via Fireworks's [grammar mode](https://docs.fireworks.ai/structured-responses/structured-output-grammar-based). Same constraint that masks logits inside `HFBackend`, just running on Fireworks's GPUs. |
-| `TogetherBackend`   | Provider runtime             | Strict `json_schema`                         | Strict structured outputs on Together's open-weight upstreams (Llama / Qwen / DeepSeek / …). |
-| `GeminiBackend`     | Provider runtime             | `response_schema` (OpenAPI subset)           | Constrained generation on Gemini 1.5+ / 2.x. |
-| `MistralBackend`    | Provider runtime             | `response_format` strict JSON                | `mistral-large-2411+`. |
+| `OpenRouterBackend` | Provider runtime (per upstream) | Strict JSON via OpenAI wire format        | Routes to Anthropic / OpenAI / Google / Mistral / Groq / Fireworks / Together / Cohere. `provider.require_parameters: true` (default) only routes to upstreams that accept the `response_format` parameter; how each upstream enforces it is up to that upstream. |
+| `FireworksBackend`  | Provider runtime             | **Native GBNF** (`type: grammar`)            | Token-level masking on a hosted API: citeformer's `cite-id` GBNF rule is dropped in unchanged via Fireworks's [grammar mode](https://docs.fireworks.ai/structured-responses/structured-output-grammar-based). Same constraint that masks logits inside `HFBackend`, just running on Fireworks's GPUs. |
+| `TogetherBackend`   | Provider runtime             | Strict `json_schema`                         | Together's `json_schema` mode on open-weight upstreams (Llama / Qwen / DeepSeek / …). citeformer doesn't verify whether it's token masking. |
+| `GeminiBackend`     | Provider runtime             | `response_schema` (OpenAPI subset)           | Gemini 1.5+ / 2.x structured output. citeformer doesn't verify whether it's token masking. |
+| `MistralBackend`    | Provider runtime             | `response_format` strict JSON                | `mistral-large-2411+`. citeformer doesn't verify whether it's token masking. |
 
-All eight backends produce the same `GenerationResult` — the orchestration, verify, and render layers are backend-agnostic. The choice between in-process and provider-runtime masking is mostly an operational question: do you want to host the model, or pay someone to do it? The structural guarantee — fabricated cite ids are token-impossible to emit — holds either way.
+All ten backends produce the same `GenerationResult`; the orchestration, verify, and render layers are backend-agnostic. Choosing between in-process and provider-side enforcement is partly operational (host the model or pay someone to) and partly about trust: in-process you can inspect the whole path, provider-side you rely on the provider's implementation.
 
 The bibliography pipeline is unchanged regardless: references are rendered deterministically by our home-grown formatters, never by the model.
 

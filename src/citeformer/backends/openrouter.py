@@ -16,10 +16,9 @@ the OpenRouter-specific knobs:
 - **Provider gating.** OpenRouter's ``provider.require_parameters: true``
   knob refuses to route to any upstream that doesn't accept every
   parameter you sent. Combined with the strict ``response_format``
-  citeformer always sets, this means: if the upstream provider can't do
-  logit-tier strict schema enforcement, OpenRouter returns a 4xx instead
-  of silently falling back to a non-strict provider. That preserves the
-  citeformer guarantee end-to-end. Disable with ``require_provider_parameters=False``
+  citeformer always sets, this means an upstream that doesn't accept
+  ``response_format`` gets a 4xx instead of a silent fallback. It checks
+  that the parameter is accepted, not how the upstream enforces it. Disable with ``require_provider_parameters=False``
   if you'd rather take whatever upstream answers first.
 - **App attribution.** OpenRouter encourages clients to identify
   themselves with ``HTTP-Referer`` + ``X-Title`` headers. Pass
@@ -44,14 +43,12 @@ the OpenRouter-specific knobs:
    a dash (``claude-sonnet-4-6``). They are the same model — easy
    footgun if you copy-paste between configs.
 
-Tier honesty: when ``require_provider_parameters=True`` (the default),
-this backend is **logit-tier on every modern upstream** that supports
-strict structured outputs (OpenAI ``gpt-4o-2024-08-06+``, Anthropic
-Sonnet 4.5+, Gemini 2.x, Mistral 2024-11+, Groq, Fireworks, Together).
-With ``require_provider_parameters=False`` it falls back to schema-tier
-post-validation on whichever provider answers — fabrication is still
-structurally impossible in the returned payload, but enforcement isn't
-guaranteed at sample time anymore.
+Enforcement: the strict schema is forwarded to whichever upstream
+answers, so the mechanism (token masking, validation, or something else)
+is that upstream's. With ``require_provider_parameters=True`` (the
+default) requests only land on upstreams that accept the schema. With
+``require_provider_parameters=False`` an upstream may ignore it, and
+citeformer does not re-check citation ids afterwards.
 
 Requires the ``openrouter`` extra: ``pip install citeformer[openrouter]``
 (re-uses the ``openai`` SDK, since OpenRouter is OpenAI wire-compatible).

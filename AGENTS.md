@@ -4,9 +4,9 @@ Canonical agent guide for this repo. Native readers: Cursor, Codex, GitHub Copil
 
 ## What this repo is
 
-`citeformer` is a Python OSS library: **a bulletproof way to generate verifiably cited text from language models**. Full pitch: [`README.md`](README.md). Full design: [`docs/reference/architecture.md`](docs/reference/architecture.md). Frozen genesis spec: [`docs/spec/v0.md`](docs/spec/v0.md).
+`citeformer` is a Python OSS library: **verifiably cited text from language models, with citation markers constrained to the sources you supply**. Full pitch: [`README.md`](README.md). Full design: [`docs/reference/architecture.md`](docs/reference/architecture.md). Frozen genesis spec: [`docs/spec/v0.md`](docs/spec/v0.md).
 
-v0.1 ships **seven backends**: three local (HF transformers, vLLM, llama.cpp) with logit-layer enforcement, three API (OpenAI, Gemini, Mistral) with schema-layer enforcement, and one provider-native (Anthropic Citations API adapter). The bulletproof structural claim is logit-tier on local backends and schema-tier on the rest — both are documented in [`docs/reference/architecture.md`](docs/reference/architecture.md#tiered-enforcement--local-vs-api).
+It ships **ten backends**: three local (HF transformers, vLLM, llama.cpp) that mask tokens in-process with citeformer's GBNF; Fireworks, which runs the same GBNF provider-side; five JSON-schema API backends (OpenAI, Gemini, Mistral, Together, OpenRouter) where the provider bounds citation ids with an enum; and Anthropic, adapted from its native Citations API. Token-level masking is guaranteed only where a grammar is in play; the per-backend mechanism and its limits are in [`docs/guarantees.md`](docs/guarantees.md) and [`docs/reference/architecture.md`](docs/reference/architecture.md#tiered-enforcement--where-the-masking-runs).
 
 ## Where to start
 

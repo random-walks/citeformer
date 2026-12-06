@@ -13,14 +13,14 @@
 
 ### What it does — one paragraph for everyone
 
-Language models hallucinate citations. Ask GPT-4, Claude, or an open-source model to cite "source [7]" when you only gave it six sources and it will often invent `[7]`, `[8]`, sometimes `[42]`. citeformer stops that at decode time. Before the model picks its next token, we compile a tiny grammar that only admits citation markers pointing at sources you actually supplied, and we hand that grammar to the decoder. On the local backends, an out-of-scope marker cannot be sampled at all; on the API backends the provider enforces the same rule (see [guarantees](https://citeformer.readthedocs.io/en/stable/guarantees.html) for exactly what each tier covers). Bibliographies are rendered deterministically by the library in six academic styles (APA, MLA, Chicago, IEEE, Nature, Vancouver), and every emitted claim can be NLI-verified against its cited source after the fact. Install with `uv add citeformer` (or `pip install citeformer`), or run the [Gradio demo](https://github.com/random-walks/citeformer/tree/main/hf-space) locally.
+Language models hallucinate citations. Ask GPT-4, Claude, or an open-source model to cite "source [7]" when you only gave it six sources and it will often invent `[7]`, `[8]`, sometimes `[42]`. citeformer stops that at decode time. Before the model picks its next token, we compile a tiny grammar that only admits citation markers pointing at sources you actually supplied, and we hand that grammar to the decoder. On the local backends, an out-of-scope marker cannot be sampled at all; on the API backends the rule is handed to the provider as a grammar, a JSON schema, or (Anthropic) its own Citations API (see [guarantees](https://citeformer.readthedocs.io/en/stable/guarantees.html) for exactly what each tier covers). Bibliographies are rendered deterministically by the library in six academic styles (APA, MLA, Chicago, IEEE, Nature, Vancouver), and every emitted claim can be NLI-verified against its cited source after the fact. Install with `uv add citeformer` (or `pip install citeformer`), or run the [Gradio demo](https://github.com/random-walks/citeformer/tree/main/hf-space) locally.
 
 ### What makes it interesting — for the applied-AI crowd
 
 > If you've read the jsonformer source or thought about logit-layer structured output, skip to [Backends](#backends).
 
 - **Logit-masked GBNF.** The `cite-id` terminal is compiled per call to `"[" ("1" | "2" | ... | "N") "]"` and handed to [XGrammar](https://github.com/mlc-ai/xgrammar) (default) or [llguidance](https://github.com/guidance-ai/llguidance). Out-of-scope tokens get masked to zero probability before sampling — the sampler *never sees them*. This is structural, not rejection-sampled.
-- **Ten backends, two enforcement loci, one `GenerationResult`.** HF + vLLM + llama.cpp enforce in-process via XGrammar / llguidance / GBNF. **Fireworks** drops citeformer's GBNF in *unchanged* via its native `type: grammar` mode — the same `cite-id` rule that masks logits in `HFBackend` runs inside the Fireworks runtime. OpenAI + Mistral + Gemini + OpenRouter + Together enforce inside the provider runtime via strict structured outputs (which became real token-level constrained sampling in late 2025 — see [architecture.md](https://citeformer.readthedocs.io/en/stable/reference/architecture.html#tiered-enforcement-where-the-masking-runs)). Anthropic is adapted from its native Citations API. All collapse to the same typed output for downstream verify / render / streaming.
+- **Ten backends, one `GenerationResult`, enforcement stated per provider.** HF + vLLM + llama.cpp mask tokens in-process via XGrammar / llguidance / GBNF. **Fireworks** takes citeformer's GBNF *unchanged* through its native `type: grammar` mode, so the same `cite-id` rule masks tokens inside the Fireworks runtime. OpenAI, Gemini, Mistral and Together get a JSON schema whose citation array is an enum of in-scope ids; OpenAI documents strict mode as constrained decoding, while for the others citeformer relies on the provider honouring the schema and can't see how it does so. OpenRouter passes the strict schema to whichever upstream it routes to. Anthropic doesn't use a grammar or schema at all: it's adapted from the native Citations API. Per-backend detail: [guarantees](https://citeformer.readthedocs.io/en/stable/guarantees.html). All collapse to the same typed output for downstream verify / render / streaming.
 - **The model never touches the bibliography.** Six hand-written CSL formatters (~1 kLOC, no citeproc-py dependency — see [ADR-004](https://citeformer.readthedocs.io/en/stable/decisions/004-citeproc-rewrite.html)) render references deterministically. 300 locked snapshots pin the formatter outputs.
 - **Verify is real, not a hit rate.** `result.verify()` runs DeBERTa-v3-large-MNLI over every (source content, cited sentence) pair and returns a typed `VerificationReport` — with a coverage check for uncited-but-entailed sentences. Threshold calibration + the honest bimodal-score finding live in [benchmarks/README.md#finding-4](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-4--nli-threshold-calibration-deberta-v3-large-is-bimodal).
 - **0 fabrications in 40 runs.** 4 prompt shapes × 2 models × 5 seeds in [`benchmarks/multiprompt_sweep.py`](https://github.com/random-walks/citeformer/blob/main/benchmarks/multiprompt_sweep.py). On the local backends that is expected by construction: the grammar mask leaves nothing to vary.
@@ -37,7 +37,7 @@ Language models still cite sources that don't exist, including in RAG setups whe
 
 It does that in three independent ways:
 
-- **Citation markers can't be fabricated.** `[N]` where `N > len(sources)` is token-impossible to sample on local backends, and (since strict structured outputs went GA across providers in late 2025) token-impossible inside the provider's runtime on the API backends too. Measured across [40 multi-prompt runs](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-5--multi-prompt-sweep-structural-guarantee-is-prompt-invariant) — **0% fabrication on every prompt × model × seed triple**.
+- **Citation markers can't be fabricated.** `[N]` where `N > len(sources)` is token-impossible to sample on the local backends and on Fireworks's grammar mode. On the JSON-schema API backends the citation ids are enum-bounded by the provider's structured-output mode, and Anthropic's Citations API only references documents you passed in (see [guarantees](https://citeformer.readthedocs.io/en/stable/guarantees.html) for what each covers). Measured on the local HF backend across [40 multi-prompt runs](https://github.com/random-walks/citeformer/blob/main/benchmarks/README.md#finding-5--multi-prompt-sweep-structural-guarantee-is-prompt-invariant): **0% fabrication on every prompt × model × seed triple**.
 - **Bibliographies are rendered by the library, not the model.** Six styles, deterministic output, [300 locked snapshots](https://github.com/random-walks/citeformer/tree/main/tests/unit/test_csl_suite).
 - **Every citation is claim-verifiable.** `result.verify()` runs NLI entailment per cite and returns a structured `VerificationReport` — not just a hit rate.
 
@@ -53,8 +53,8 @@ uv add 'citeformer[hf]'               # HuggingFace transformers + XGrammar
 uv add 'citeformer[llamacpp]'         # llama.cpp native GBNF
 uv add 'citeformer[vllm]'             # vLLM guided-decoding (Linux/CUDA only)
 
-# API backends — masking runs inside the provider's runtime (strict structured
-# outputs is real token-level constrained sampling on every modern provider).
+# API backends — enforcement happens on the provider side; the mechanism differs
+# per provider (grammar, JSON schema, or Anthropic's Citations API). See docs/guarantees.md.
 uv add 'citeformer[openai]'           # Structured Outputs strict=true
 uv add 'citeformer[anthropic]'        # Citations API adapter (with prompt-caching on)
 uv add 'citeformer[openrouter]'       # Multi-provider routing (anthropic/.., openai/.., google/..)
@@ -114,18 +114,18 @@ print(f"{report.support_rate:.0%} of cites entailed by their source")
 
 ## Backends
 
-Ten backends, two enforcement loci ("where the masking runs"), one `Backend` ABC:
+Ten backends, one `Backend` ABC. The Enforcement column says how the citation rule reaches the model; [guarantees](https://citeformer.readthedocs.io/en/stable/guarantees.html) says what each mechanism does and doesn't cover:
 
 | Backend            | Extra        | Enforcement                                | Where it lives                  | Notes |
 |--------------------|--------------|--------------------------------------------|---------------------------------|-------|
 | `HFBackend`        | `hf`         | In-process (XGrammar)                      | `citeformer.backends.hf`        | Flagship. Grammar-level token masking. |
 | `LlamaCppBackend`  | `llamacpp`   | In-process (GBNF)                          | `citeformer.backends.llamacpp`  | Native GBNF via `llama-cpp-python`. CPU + Metal + CUDA. |
 | `VLLMBackend`      | `vllm`       | In-process (XGrammar/llguidance)           | `citeformer.backends.vllm`      | vLLM guided decoding. Linux/CUDA only. |
-| `FireworksBackend` | `fireworks`  | Provider-runtime (**native GBNF**)         | `citeformer.backends.fireworks` | Drops citeformer's `cite-id` grammar in unchanged via Fireworks's `response_format={"type":"grammar"}` mode. The cleanest "true logit-tier on a hosted API" backend. |
+| `FireworksBackend` | `fireworks`  | Provider-runtime (**native GBNF**)         | `citeformer.backends.fireworks` | Drops citeformer's `cite-id` grammar in unchanged via Fireworks's `response_format={"type":"grammar"}` mode. Token-level masking on a hosted API. |
 | `OpenAIBackend`    | `openai`     | Provider-runtime (strict JSON)             | `citeformer.backends.openai`    | OpenAI Structured Outputs — live verified. |
 | `AnthropicBackend` | `anthropic`  | Provider-native (Citations API)            | `citeformer.backends.anthropic` | Live verified. Prompt-caching on by default; real `messages.stream()` streaming; `cited_text` + `source_span` preserved on every Citation. |
-| `OpenRouterBackend`| `openrouter` | Provider-runtime (per-upstream)            | `citeformer.backends.openrouter`| Multi-provider routing on the OpenAI wire format. `provider.require_parameters: true` keeps strict mode end-to-end. Reports per-call cost in OR credits. |
-| `TogetherBackend`  | `together`   | Provider-runtime (strict `json_schema`)    | `citeformer.backends.together`  | Strict structured outputs on Together's open-weight upstreams (Llama / Qwen / DeepSeek). |
+| `OpenRouterBackend`| `openrouter` | Provider-runtime (per-upstream)            | `citeformer.backends.openrouter`| Multi-provider routing on the OpenAI wire format. `provider.require_parameters: true` (default) only routes to upstreams that accept the strict `response_format`. Reports per-call cost in OR credits. |
+| `TogetherBackend`  | `together`   | Provider-runtime (strict `json_schema`)    | `citeformer.backends.together`  | Together's `json_schema` mode on open-weight upstreams (Llama / Qwen / DeepSeek). |
 | `GeminiBackend`    | `gemini`     | Provider-runtime (`response_schema`)       | `citeformer.backends.gemini`    | Gemini's OpenAPI-subset structured output. |
 | `MistralBackend`   | `mistral`    | Provider-runtime (strict JSON)             | `citeformer.backends.mistral`   | Mistral's `response_format` strict JSON schema. |
 | `MockBackend`      | (core)       | Scripted                                   | `citeformer.backends.mock`      | For tests. Honors policies + marker styles. |
@@ -153,7 +153,7 @@ cf = Citeformer(backend=OpenAIBackend(model="gpt-4o-mini"),
 result = cf.generate(prompt="Describe the opening in one sentence.", sources=sources)
 ```
 
-Honest about where the masking runs: **local** backends mask in-process via XGrammar / llguidance / GBNF — out-of-scope citations are token-impossible to sample on your hardware. **API** backends (OpenAI / Mistral / OpenRouter / Gemini) hand the strict schema to the provider, which has done real token-level constrained sampling since strict structured outputs went GA in late 2025; the same guarantee, just enforced inside their runtime. **Anthropic** uses its own Citations API — provider-side, structurally constrained that every cite references a supplied document. All collapse to the same `GenerationResult` for downstream verify / render. Per-call token usage and (on OpenRouter) per-call USD cost are exposed on `result.usage`.
+Where enforcement happens: **local** backends mask in-process via XGrammar / llguidance / GBNF, so out-of-scope citations are token-impossible to sample on your hardware. **Fireworks** runs the same GBNF inside its runtime. **OpenAI / Gemini / Mistral / Together** receive a strict JSON schema with the citation ids as an enum; OpenAI documents strict mode as constrained decoding, and for the others citeformer relies on the provider honouring the schema without being able to see the mechanism. The schema bounds the `citations` array only; the segment text is free-form. **OpenRouter** forwards the strict schema and, by default, only routes to upstreams that accept it. **Anthropic** uses its own Citations API, which returns references to the documents you supplied rather than free-form markers. All collapse to the same `GenerationResult` for downstream verify / render. Per-call token usage and (on OpenRouter) per-call cost in OpenRouter credits are exposed on `result.usage`.
 
 ## Citation policies
 
@@ -208,7 +208,7 @@ for chunk in stream:
 result = stream.finalize()    # full GenerationResult with parsed citations + refs
 ```
 
-Grammar constraints apply to every chunk. HF and llama.cpp deliver true token-by-token streaming; the API backends chunk on sentence boundaries for UI progression.
+On the grammar backends the constraint applies to every chunk. HF and llama.cpp deliver true token-by-token streaming; the API backends chunk on sentence boundaries for UI progression.
 
 ## Evidence
 

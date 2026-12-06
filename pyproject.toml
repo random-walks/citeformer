@@ -34,14 +34,14 @@ classifiers = [
     "Topic :: Text Processing :: Linguistic",
 ]
 dependencies = [
-    "pydantic>=2",
-    "typer>=0.12",
+    "pydantic>=2.14.4",
+    "typer>=0.29.3",
     "rich>=13",
     "lark>=1.2",
     # P4 metadata fetchers — small deps, metadata extraction is a core feature.
-    "httpx>=0.27",
+    "httpx>=0.29.0",
     "diskcache>=5",
-    "readability-lxml>=0.8.1",
+    "readability-lxml>=0.9",
     "lxml>=5",
     "pypdf>=6.21.4",
     # P3 rendering is home-grown (see docs/decisions/004-citeproc-rewrite.md):
@@ -54,15 +54,15 @@ dependencies = [
 hf = [
     "transformers>=4.46",
     "torch>=2.8",
-    "accelerate>=1.0",
-    "xgrammar>=0.1.30",
+    "accelerate>=1.16.0",
+    "xgrammar>=0.2.9",
     "llguidance>=0.5",
 ]
 # P5: additional local backends.
 # vllm is Linux/CUDA-only — deliberately excluded from `all` so `uv sync --all-extras`
 # works on macOS. Install explicitly: `pip install citeformer[vllm]` on a supported host.
 vllm = ["vllm>=0.7"]
-llamacpp = ["llama-cpp-python>=0.3"]
+llamacpp = ["llama-cpp-python>=0.3.38"]
 # P6: NLI-based verification.
 verify = ["transformers>=4.46", "torch>=2.8", "sentence-transformers>=3"]
 # P7: API-provider backends. With strict structured-outputs now GA on
@@ -87,7 +87,7 @@ together = ["openai>=1.40"]
 # Optional richer PDF extractor — GROBID is an external Java service the
 # user stands up separately (Docker one-liner in the docs). Installing the
 # extra pulls in the Python client only; the server is the user's concern.
-grobid = ["grobid-client-python>=0.0.9"]
+grobid = ["grobid-client-python>=0.2.2"]
 
 docs = [
     "sphinx>=7",
@@ -96,32 +96,32 @@ docs = [
     "myst-parser[linkify]>=3",
     "myst-nb>=1.1",
     "furo>=2024.8",
-    "sphinxcontrib-typer>=0.5",
-    "sphinx-design>=0.6",
+    "sphinxcontrib-typer>=0.10.0",
+    "sphinx-design>=0.8.0",
     "sphinx-copybutton>=0.5",
     "sphinx-llms-txt>=0.7",
 ]
 examples = [
     "citeformer[hf]",
     "jupyter>=1",
-    "matplotlib>=3.8",
+    "matplotlib>=3.11.2",
 ]
 all = ["citeformer[hf,llamacpp,verify,openai,anthropic,gemini,mistral,openrouter,fireworks,together]"]
 # Intentionally lightweight during P0 — just docs + tooling, no ML deps yet.
 # Grows to include `all` in P2 once src/ actually imports transformers / xgrammar.
 dev = [
     "citeformer[docs]",
-    "pytest>=8",
+    "pytest>=9.2.0",
     "pytest-cov",
     "pytest-asyncio",
-    "pytest-regressions>=2",
+    "pytest-regressions>=2.11.0",
     "pytest-vcr",
-    "hypothesis>=6",
-    "ruff>=0.6",
+    "hypothesis>=6.170.27",
+    "ruff>=0.17.6",
     "mypy>=1.10",
-    "pre-commit>=3",
+    "pre-commit>=4.7.0",
     "hatch",
-    "matplotlib>=3.8",
+    "matplotlib>=3.11.2",
 ]
 
 [project.scripts]

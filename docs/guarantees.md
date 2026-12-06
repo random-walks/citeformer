@@ -12,7 +12,7 @@ The rule is always the same: a citation may only point at one of the `N` sources
 | `VLLMBackend` | In-process | Same GBNF via vLLM `GuidedDecodingParams` (XGrammar default, llguidance optional) | **Yes.** |
 | `LlamaCppBackend` | In-process | Same GBNF via `LlamaGrammar.from_string` | **Yes.** |
 | `FireworksBackend` | Provider | Same GBNF, unchanged, via `response_format={"type": "grammar"}` | **Yes**, provider-side: Fireworks documents grammar mode as constrained decoding. We can't observe their sampler. |
-| `OpenAIBackend` | Provider | Strict JSON schema (`strict: true`); citation ids are an `enum` of `1..N` | **Yes**, provider-side: OpenAI documents strict Structured Outputs as constrained decoding. Covers the `citations` array, not the free-form `text` field. |
+| `OpenAIBackend` | Provider | Strict JSON schema (`strict: true`); citation ids are an `enum` of `1..N` | **Yes**, provider-side: OpenAI documents strict Structured Outputs as constrained decoding. |
 | `TogetherBackend` | Provider | Strict `json_schema` (inherited from `OpenAIBackend`) | **Provider-dependent.** Together constrains output to the schema; citeformer doesn't verify whether that's token masking or validation. |
 | `GeminiBackend` | Provider | `response_schema` (OpenAPI subset) with integer `enum` on citation ids | **Provider-dependent.** Gemini constrains output to the schema; citeformer doesn't verify whether that's token masking or validation. |
 | `MistralBackend` | Provider | Strict `json_schema` (`strict: true`) | **Provider-dependent.** Same caveat as Gemini. |
@@ -21,14 +21,19 @@ The rule is always the same: a citation may only point at one of the `N` sources
 
 `MockBackend` (tests only) returns scripted text and enforces nothing.
 
-What citeformer itself does after generation: it parses markers from the text and renders the reference list. Out-of-range ids are skipped at render time, but they are not removed from `result.citations`. On the JSON-schema backends the model writes each segment's `text` freely, so a marker-shaped string typed into the text (e.g. a literal `[7]`) would not be stopped by the schema and would be parsed like any other marker. Run `verify()` if that matters to you.
+What citeformer itself does after generation, on every backend:
+
+- **Free-form text on the JSON-schema backends.** The schema bounds each segment's `citations` array; the segment's `text` is free-form, so the model can type a marker-shaped string into it (a literal `[7]`, say). When citeformer flattens the segments into text it escapes those strings by inserting an invisible U+2060 WORD JOINER after the opening delimiter (`[7]` becomes `[\u20607]`). The text still reads the same, but the parser no longer sees a marker there, so the only citations are the ones built from the `citations` array. The escape is applied for the active marker style. If you post-process `result.text` and want the plain characters back, `text.replace("\u2060", "")` restores them; the result then no longer round-trips through the parser.
+- **Out-of-range ids.** The parser drops any marker whose id is outside `1..N` (`N` = number of sources passed in) and logs a warning on the `citeformer.citeformer` logger listing the dropped ids. The marker text stays in `result.text`, so the spans of the remaining citations are unchanged; it just isn't in `result.citations` or the reference list. This is the backstop for backends that don't enforce the range themselves (Anthropic, `MockBackend`, an upstream that ignored the schema).
+
+Before 0.4.0 both kinds of marker ended up in `result.citations`.
 
 ## What holds on every backend
 
 | Property | Status |
 |---|---|
 | Reference list renders deterministically | **Yes.** The model never touches it; six hand-written formatters (APA 7, MLA 9, Chicago author-date, IEEE, Nature, Vancouver). |
-| Every inline marker has a matching reference, and vice versa | **Yes**, for in-range ids. Coupled at render time. |
+| Every citation in `result.citations` has a matching reference, and vice versa | **Yes.** Out-of-range ids are dropped by the parser; the rest are coupled at render time. |
 | Claim is actually supported by the cited source | **Checked** by NLI entailment via `verify()`. |
 | Sentence without a citation is actually non-factual | **Flagged** by the NLI coverage check in `verify()`. |
 
@@ -44,7 +49,7 @@ All ten backends produce the same `GenerationResult`, so verify / render / strea
 ## Why the distinction matters
 
 - **In-process grammar** (HF, vLLM, llama.cpp): the sampler never sees an out-of-scope token, and you can inspect the whole path.
-- **Provider-side grammar or schema** (Fireworks, OpenAI, Together, Gemini, Mistral, OpenRouter): the rule is handed to someone else's runtime. When the provider honours it, the returned citation ids are in scope. You are trusting their implementation, and on the schema backends only the `citations` array is bounded.
+- **Provider-side grammar or schema** (Fireworks, OpenAI, Together, Gemini, Mistral, OpenRouter): the rule is handed to someone else's runtime. When the provider honours it, the returned citation ids are in scope. You are trusting their implementation; citeformer escapes markers typed into the free-form text and drops out-of-range ids either way.
 - **Provider-native** (Anthropic Citations API): the provider's own citation system is the guarantee. We adapt its shape into `GenerationResult` and add no enforcement on top.
 
 For most applications the downstream result is the same: the cite ids you get back are in scope. The difference matters if you're writing a threat model or need to audit the enforcement yourself.

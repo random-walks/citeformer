@@ -45,13 +45,15 @@ def test_citeformer_renders_stub_references_for_unique_cites() -> None:
     assert "Title 1" in ref1.rendered
 
 
-def test_citeformer_skips_out_of_range_cite_in_references() -> None:
-    """Grammar-level enforcement prevents this in P2+; P1 skip is belt-and-suspenders."""
+def test_citeformer_drops_out_of_range_cite() -> None:
+    """Grammar-level enforcement prevents this on the grammar backends; the
+    parser drops it for everything else (MockBackend has no grammar)."""
     backend = MockBackend(responses={"q": "Fabricated [99]."})
     cf = Citeformer(backend=backend)
     result = cf.generate(prompt="q", sources=_sources(3))
-    # Citation still parsed (post-hoc, no grammar), but no Reference for the bogus id.
-    assert [c.source_id for c in result.citations] == [99]
+    # Since 0.4.0 the bogus id is dropped at parse time (0.3.3 kept it in
+    # ``citations`` and only skipped it when rendering references).
+    assert result.citations == []
     assert result.references == []
 
 

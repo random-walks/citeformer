@@ -6,6 +6,34 @@ Versioning policy: **patch bumps are cheap**. See [docs/development/releasing.md
 
 ## [Unreleased]
 
+### Fixed — citations that bypassed the enforced range
+
+Behaviour change: `result.citations` can now contain fewer entries than
+0.3.3 returned for the same model output. No public signature or §10
+contract changes; `GenerationResult` keeps `schema_version` 3.
+
+- **Markers typed into free-form segment text (OpenAI, Together,
+  OpenRouter, Gemini, Mistral).** The JSON schema bounds each segment's
+  `citations` array, but the segment `text` is free-form. A literal
+  `[7]` the model wrote into the text was parsed as a citation, out of
+  range or not. `_flatten_segments` now escapes marker-shaped strings in
+  the text by inserting an invisible U+2060 WORD JOINER after the
+  opening delimiter, so the rendered text is unchanged but the parser
+  only sees the markers built from the `citations` array. Escaping
+  rather than stripping keeps text like `x^2` (caret style) or `(1)`
+  (paren style) intact. `text.replace("\u2060", "")` restores the plain
+  characters.
+- **Out-of-range ids kept in `result.citations`.** `Citeformer`'s parser
+  kept ids outside `1..N` (they were only skipped when rendering
+  references). It now drops them on `generate()`, `agenerate()`,
+  `stream().finalize()` and `astream().finalize()`, and logs a warning on
+  the `citeformer.citeformer` logger with the dropped ids. The marker
+  text stays in `result.text`, so the spans of the kept citations don't
+  move.
+- `docs/guarantees.md`, `docs/verification.md`, the architecture table
+  and the README describe the new behaviour; the 0.3.3 caveats about
+  both gaps are gone.
+
 ## [0.3.3] — 2026-12-06
 
 Patch release. Docs and docstrings only, so the PyPI page states per

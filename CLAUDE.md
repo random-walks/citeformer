@@ -65,7 +65,7 @@ make release-check    # preflight for tag push
 
 ## Phase status
 
-Current release: **v0.3.3** (PyPI, 2026-12-06; see
+Current release: **v0.4.0** (PyPI, 2026-12-06; see
 `src/citeformer/_version.py` and `CHANGELOG.md`). Work happens on `main`
 via short-lived feature branches. Phase breakdown in
 [`docs/reference/architecture.md`](docs/reference/architecture.md).
@@ -88,6 +88,8 @@ via short-lived feature branches. Phase breakdown in
 - **v0.3.2** — README/PyPI accuracy pass, dependency security refresh. ✅
 - **v0.3.3** — per-backend enforcement wording in README + docs, stale
   version facts. ✅
+- **v0.4.0** — markers typed into free-form segment text are escaped on
+  the JSON-schema backends; the parser drops out-of-range ids. ✅
 - **Next** — scope TBD. Candidates: full-ALCE reproducibility, streaming
   refinements, per-chunk NLI during generation.
 

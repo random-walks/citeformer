@@ -438,6 +438,24 @@ def _build_citation_schema(*, n_sources: int, policy: Policy) -> dict[str, Any]:
     }
 
 
+# Inserted after the opening delimiter of any marker-shaped string the model
+# typed into a segment's free-form ``text`` (e.g. ``[7]`` -> ``[\u20607]``).
+# U+2060 WORD JOINER is zero-width and invisible, so the text renders exactly
+# as the model wrote it, but the orchestrator's marker regex no longer matches
+# it. Only the schema-constrained ``citations`` array produces citations.
+_MARKER_ESCAPE = "\u2060"
+
+
+def _neutralise_markers(text: str, pattern: re.Pattern[str]) -> str:
+    """Escape marker-shaped substrings in free-form segment text.
+
+    Every marker style opens with a single delimiter character (``[``, ``(``,
+    ``{``, ``^``), so inserting :data:`_MARKER_ESCAPE` right after it breaks
+    the parser's match without changing what a reader sees.
+    """
+    return pattern.sub(lambda m: m.group(0)[0] + _MARKER_ESCAPE + m.group(0)[1:], text)
+
+
 # Pattern to split on sentence-ending punctuation when we have to assemble
 # a text representation from the segmented JSON. Preserves the punctuation.
 _SENTENCE_END = re.compile(r"([.!?])\s*$")
@@ -451,6 +469,11 @@ def _flatten_segments(raw_json: str, *, marker_style: MarkerStyle) -> str:
     ``json.JSONDecodeError`` handling — a provider outage returning a
     non-JSON error body shouldn't blow up the caller with an opaque
     exception from deep in our code.
+
+    Marker-shaped strings inside a segment's ``text`` (which the schema leaves
+    free-form) are escaped with :func:`_neutralise_markers`, so the only
+    markers the orchestrator parses are the ones built here from the
+    enum-bounded ``citations`` array.
     """
     from citeformer.citeformer import _MARKER_PATTERNS  # local import to avoid cycle
 
@@ -463,9 +486,10 @@ def _flatten_segments(raw_json: str, *, marker_style: MarkerStyle) -> str:
     # Delimiters per style — pull from the parser regex so there's a single
     # source of truth for marker shape across the package.
     open_char, close_char = _delimiters_for(marker_style, _MARKER_PATTERNS)
+    marker_pattern = _MARKER_PATTERNS[marker_style]
     parts: list[str] = []
     for segment in segments:
-        text = str(segment.get("text", "")).rstrip()
+        text = _neutralise_markers(str(segment.get("text", "")).rstrip(), marker_pattern)
         if not text:
             continue
         cite_ids = [int(c) for c in segment.get("citations", []) if isinstance(c, (int, str))]

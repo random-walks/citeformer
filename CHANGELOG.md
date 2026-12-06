@@ -6,6 +6,13 @@ Versioning policy: **patch bumps are cheap**. See [docs/development/releasing.md
 
 ## [Unreleased]
 
+## [0.3.2] — 2026-12-06
+
+Patch release. Ships the security dependency refresh (core `pypdf`
+floor raised to `>=6.21.4`, see below) that landed on main after 0.3.1,
+plus the README / PyPI page corrections and the LICENSE re-attribution.
+No public API or §10 contract changes.
+
 ### Changed — docs and metadata accuracy pass
 
 - README Status box said "v0.1.0 … Seven backends"; it now lists the
@@ -18,7 +25,8 @@ Versioning policy: **patch bumps are cheap**. See [docs/development/releasing.md
   The Examples section now says nine examples, not eight.
 - The API quickstart no longer says "both API backends are live-tested";
   OpenAI and Anthropic are, the rest use fake-client coverage.
-- Dropped "bulletproof" from the tagline and the PyPI summary, and
+- Dropped "bulletproof" from the tagline, the PyPI summary and the
+  README docs index, and
   removed unsourced statistics ("wrong 14–95% of the time", "3–13% of
   cited URLs", "~50 NeurIPS papers") from the README and docs index.
 - `docs/guarantees.md`: "All seven backends" → ten.
@@ -1294,6 +1302,7 @@ the guarantee on a real (tiny) model — ``gpt2`` via MPS/CPU.
 - §10.2 CSL metadata: not yet implemented (lands in P3).
 - §10.3 output schemas: not yet implemented (lands in P1).
 
-[Unreleased]: https://github.com/random-walks/citeformer/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/random-walks/citeformer/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/random-walks/citeformer/releases/tag/v0.3.2
 [0.3.1]: https://github.com/random-walks/citeformer/releases/tag/v0.3.1
 [0.3.0]: https://github.com/random-walks/citeformer/releases/tag/v0.3.0

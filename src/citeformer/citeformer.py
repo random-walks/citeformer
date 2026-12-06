@@ -17,6 +17,7 @@ Streaming:
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
@@ -32,6 +33,8 @@ from citeformer.core import (
     TokenUsage,
 )
 from citeformer.render import render_references
+
+_LOG = logging.getLogger(__name__)
 
 # Pattern for extracting [N] markers from generated text. The grammar layer
 # constrains N to the valid source id range at decode time; this pattern only
@@ -184,6 +187,7 @@ class Citeformer:
             text,
             effective_marker,
             rich=_pull_rich_citations(self.backend),
+            n_sources=len(sources),
         )
         references = self._render_references(sources, citations)
         return GenerationResult(
@@ -274,6 +278,7 @@ class Citeformer:
             text,
             effective_marker,
             rich=_pull_rich_citations(self.backend),
+            n_sources=len(sources),
         )
         references = self._render_references(sources, citations)
         return GenerationResult(
@@ -337,8 +342,17 @@ class Citeformer:
         text: str,
         marker_style: MarkerStyle = MarkerStyle.BRACKET,
         rich: list[dict[str, Any]] | None = None,
+        n_sources: int | None = None,
     ) -> list[Citation]:
         """Extract markers from `text` into `Citation` objects.
+
+        If ``n_sources`` is given, markers whose id falls outside
+        ``1..n_sources`` are dropped and a warning is logged on the
+        ``citeformer.citeformer`` logger listing the dropped ids. The marker
+        text stays in ``text`` (so the spans of the remaining citations are
+        unchanged); it just isn't returned as a citation. The orchestrator
+        always passes ``n_sources``; ``None`` keeps every marker, for callers
+        parsing text without a source list.
 
         If ``rich`` is supplied (the Anthropic backend's
         ``last_rich_citations`` is the only producer today), each marker
@@ -353,7 +367,12 @@ class Citeformer:
         rich = rich or []
         rich_aligned = len(rich) == len(matches)
         citations: list[Citation] = []
+        dropped: list[int] = []
         for i, m in enumerate(matches):
+            source_id = int(m.group(1))
+            if n_sources is not None and not 1 <= source_id <= n_sources:
+                dropped.append(source_id)
+                continue
             extra: dict[str, Any] = {}
             if rich_aligned:
                 meta = rich[i]
@@ -364,9 +383,17 @@ class Citeformer:
             citations.append(
                 Citation(
                     span=(m.start(), m.end()),
-                    source_id=int(m.group(1)),
+                    source_id=source_id,
                     **extra,
                 )
+            )
+        if dropped:
+            _LOG.warning(
+                "Dropped %d out-of-range citation marker(s) %s; only ids 1..%d "
+                "refer to a source. The marker text is left in the output.",
+                len(dropped),
+                dropped,
+                n_sources,
             )
         return citations
 
@@ -378,9 +405,8 @@ class Citeformer:
         """Render the reference list via the built-in formatters.
 
         Delegates to `citeformer.render.render_references`. Out-of-range cite
-        ids are skipped silently (grammar-level enforcement prevents them at
-        decode time; this is the belt-and-suspenders path for mock backends
-        and hand-constructed tests).
+        ids are already dropped by `_parse_citations`; the renderer still
+        skips any it is handed (hand-constructed citations, for example).
         """
         return render_references(sources, citations, self.style)
 
@@ -449,7 +475,9 @@ class StreamingResult:
             pass
         text = self.text
         rich = _pull_rich_citations(self._backend) if self._backend is not None else None
-        citations = Citeformer._parse_citations(text, self.marker_style, rich=rich)
+        citations = Citeformer._parse_citations(
+            text, self.marker_style, rich=rich, n_sources=len(self.sources)
+        )
         references = render_references(self.sources, citations, self.style)
         self._finalized = GenerationResult(
             text=text,
@@ -529,7 +557,9 @@ class AsyncStreamingResult:
             pass
         text = self.text
         rich = _pull_rich_citations(self._backend) if self._backend is not None else None
-        citations = Citeformer._parse_citations(text, self.marker_style, rich=rich)
+        citations = Citeformer._parse_citations(
+            text, self.marker_style, rich=rich, n_sources=len(self.sources)
+        )
         references = render_references(self.sources, citations, self.style)
         self._finalized = GenerationResult(
             text=text,

@@ -5,8 +5,10 @@ citeformer's grammar layer prevents **fabricated citations** at decode time
 ``[N]`` for an `N` outside the in-scope source list. The verification
 layer (P6+) runs a separate set of checks on top:
 
-1. **Existence** — trivially `True` under grammar enforcement; a sanity
-   check for out-of-range ids.
+1. **Existence** — trivially `True` for results from `generate()` /
+   `stream()`: the grammar prevents out-of-range ids, and the parser
+   drops any that get through (logging a warning). Still a real check
+   for hand-constructed citations.
 2. **Entailment** — for each emitted ``[N]``, extract the sentence
    containing the marker, strip the marker, score NLI entailment against
    the content of source `N`. `supported == entailment_score >= threshold`.
